@@ -10,6 +10,11 @@ function reindex(list: Block[]): Block[] {
   return list.map((b, i) => (b.order === i ? b : { ...b, order: i }))
 }
 
+function stampUpdated(list: Block[]): Block[] {
+  const now = Date.now()
+  return list.map((b) => ({ ...b, updatedAt: now }))
+}
+
 export function getVisibleBlocks(blocks: Block[]): VisibleBlock[] {
   const result: VisibleBlock[] = []
 
@@ -41,6 +46,11 @@ export interface OutlineResult {
   focusCursorPos?: number
 }
 
+function result(blocks: Block[], changed: Block[], extra: Partial<OutlineResult> = {}): OutlineResult {
+  const stamped = stampUpdated(changed)
+  return { blocks: applyChanges(blocks, stamped), changed: stamped, ...extra }
+}
+
 export function createBlock(noteId: string, parentId: string | null, order: number, text = ''): Block {
   return {
     id: crypto.randomUUID(),
@@ -49,6 +59,7 @@ export function createBlock(noteId: string, parentId: string | null, order: numb
     text,
     order,
     collapsed: false,
+    updatedAt: Date.now(),
   }
 }
 
@@ -61,11 +72,10 @@ export function insertAfter(blocks: Block[], noteId: string, afterId: string): O
   const next = createBlock(noteId, after.parentId, idx + 1)
 
   const newSiblings = reindex([...siblings.slice(0, idx + 1), next, ...siblings.slice(idx + 1)])
-
   const otherBlocks = blocks.filter((b) => b.parentId !== after.parentId)
+
   return {
-    blocks: [...otherBlocks, ...newSiblings],
-    changed: newSiblings,
+    ...result([...otherBlocks, ...newSiblings], newSiblings),
     focusId: next.id,
   }
 }
@@ -78,15 +88,13 @@ export function insertFirstBlock(noteId: string): OutlineResult {
 export function updateText(blocks: Block[], id: string, text: string): OutlineResult {
   const block = blocks.find((b) => b.id === id)
   if (!block) return { blocks, changed: [] }
-  const updated = { ...block, text }
-  return { blocks: applyChanges(blocks, [updated]), changed: [updated] }
+  return result(blocks, [{ ...block, text }])
 }
 
 export function toggleCollapsed(blocks: Block[], id: string): OutlineResult {
   const block = blocks.find((b) => b.id === id)
   if (!block) return { blocks, changed: [] }
-  const updated = { ...block, collapsed: !block.collapsed }
-  return { blocks: applyChanges(blocks, [updated]), changed: [updated] }
+  return result(blocks, [{ ...block, collapsed: !block.collapsed }])
 }
 
 export function indent(blocks: Block[], id: string): OutlineResult {
@@ -106,11 +114,10 @@ export function indent(blocks: Block[], id: string): OutlineResult {
 
   const changed: Block[] = [...remainingSiblings, ...updatedChildren]
   if (prevSibling.collapsed) {
-    const openPrev = { ...prevSibling, collapsed: false }
-    changed.push(openPrev)
+    changed.push({ ...prevSibling, collapsed: false })
   }
 
-  return { blocks: applyChanges(blocks, changed), changed, focusId: id }
+  return { ...result(blocks, changed), focusId: id }
 }
 
 export function outdent(blocks: Block[], id: string): OutlineResult {
@@ -141,7 +148,7 @@ export function outdent(blocks: Block[], id: string): OutlineResult {
   ])
 
   const changed: Block[] = [...remainingOldSiblings, ...newOwnChildren, ...newParentSiblings]
-  return { blocks: applyChanges(blocks, changed), changed, focusId: id }
+  return { ...result(blocks, changed), focusId: id }
 }
 
 export function deleteBlockPromotingChildren(blocks: Block[], id: string): OutlineResult {
@@ -155,16 +162,17 @@ export function deleteBlockPromotingChildren(blocks: Block[], id: string): Outli
   const remaining = siblings.filter((b) => b.id !== id)
   const merged = reindex([...remaining.slice(0, idx), ...children, ...remaining.slice(idx)])
 
-  const nextBlocks = applyChanges(
-    blocks.filter((b) => b.id !== id),
-    merged,
-  )
-
   const visibleBefore = getVisibleBlocks(blocks)
   const posBefore = visibleBefore.findIndex((v) => v.block.id === id)
   const focusId = posBefore > 0 ? visibleBefore[posBefore - 1].block.id : undefined
 
-  return { blocks: nextBlocks, changed: merged, removedIds: [id], focusId, focusAtStart: false }
+  return {
+    ...result(
+      blocks.filter((b) => b.id !== id),
+      merged,
+      { removedIds: [id], focusId, focusAtStart: false },
+    ),
+  }
 }
 
 export function mergeWithPrevious(blocks: Block[], id: string): OutlineResult {
@@ -183,16 +191,9 @@ export function mergeWithPrevious(blocks: Block[], id: string): OutlineResult {
   const siblings = siblingsOf(blocks, block.parentId)
   const remaining = reindex(siblings.filter((b) => b.id !== id))
 
-  const nextBlocks = applyChanges(
+  return result(
     blocks.filter((b) => b.id !== id),
     [...remaining, updatedPrev],
+    { removedIds: [id], focusId: prev.id, focusCursorPos: mergedPrevText.length },
   )
-
-  return {
-    blocks: nextBlocks,
-    changed: [...remaining, updatedPrev],
-    removedIds: [id],
-    focusId: prev.id,
-    focusCursorPos: mergedPrevText.length,
-  }
 }

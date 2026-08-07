@@ -12,6 +12,7 @@ export interface Block {
   text: string
   order: number
   collapsed: boolean
+  updatedAt: number
 }
 
 export type FontSize = 'small' | 'medium' | 'large' | 'xlarge'

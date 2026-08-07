@@ -8,13 +8,27 @@ const OPTIONS: { value: FontSize; label: string }[] = [
   { value: 'xlarge', label: '特大' },
 ]
 
+export type SyncStatus = 'unconfigured' | 'guest' | 'signedIn'
+
 interface Props {
   fontSize: FontSize
   onChangeFontSize: (size: FontSize) => void
   offlineReady: boolean
+  syncStatus: SyncStatus
+  userEmail?: string
+  onGoToLogin: () => void
+  onSignOut: () => void
 }
 
-export default function SettingsMenu({ fontSize, onChangeFontSize, offlineReady }: Props) {
+export default function SettingsMenu({
+  fontSize,
+  onChangeFontSize,
+  offlineReady,
+  syncStatus,
+  userEmail,
+  onGoToLogin,
+  onSignOut,
+}: Props) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -58,8 +72,30 @@ export default function SettingsMenu({ fontSize, onChangeFontSize, offlineReady 
           <div className="popover-status">
             {offlineReady ? '✓ オフラインで利用可能' : '読み込み中...'}
             <br />
-            データはこの端末内（IndexedDB）に保存されています。
+            データはこの端末内(IndexedDB)に保存されています。
           </div>
+
+          {syncStatus !== 'unconfigured' && (
+            <div className="sync-status">
+              {syncStatus === 'signedIn' ? (
+                <>
+                  ✓ {userEmail} として同期中
+                  <br />
+                  <button type="button" onClick={onSignOut}>
+                    ログアウト
+                  </button>
+                </>
+              ) : (
+                <>
+                  この端末のみで利用中(未ログイン)
+                  <br />
+                  <button type="button" onClick={onGoToLogin}>
+                    ログインして同期する
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 import type { FontSize, Note } from '../types'
-import SettingsMenu from './SettingsMenu'
+import SettingsMenu, { type SyncStatus } from './SettingsMenu'
 
 interface Props {
   notes: Note[]
@@ -9,6 +9,10 @@ interface Props {
   fontSize: FontSize
   onChangeFontSize: (size: FontSize) => void
   offlineReady: boolean
+  syncStatus: SyncStatus
+  userEmail?: string
+  onGoToLogin: () => void
+  onSignOut: () => void
 }
 
 function formatRelative(ts: number): string {
@@ -31,12 +35,24 @@ export default function NotesList({
   fontSize,
   onChangeFontSize,
   offlineReady,
+  syncStatus,
+  userEmail,
+  onGoToLogin,
+  onSignOut,
 }: Props) {
   return (
     <div className="app">
       <div className="topbar">
         <div className="topbar-title">Notes</div>
-        <SettingsMenu fontSize={fontSize} onChangeFontSize={onChangeFontSize} offlineReady={offlineReady} />
+        <SettingsMenu
+          fontSize={fontSize}
+          onChangeFontSize={onChangeFontSize}
+          offlineReady={offlineReady}
+          syncStatus={syncStatus}
+          userEmail={userEmail}
+          onGoToLogin={onGoToLogin}
+          onSignOut={onSignOut}
+        />
       </div>
 
       {notes.length === 0 ? (

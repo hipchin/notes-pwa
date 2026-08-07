@@ -1,16 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import './App.css'
-import { createNote, deleteNote, getSetting, listNotes, setSetting } from './db'
+import AuthScreen from './components/AuthScreen'
 import NoteEditor from './components/NoteEditor'
 import NotesList from './components/NotesList'
+import type { SyncStatus } from './components/SettingsMenu'
+import { createNote, deleteNote, getSetting, listNotes, setSetting } from './db'
+import { isSyncConfigured, onAuthChange, pullAndMerge, setCurrentUser, signOut, subscribeRealtime } from './sync'
 import { FONT_SIZE_PX, type FontSize, type Note } from './types'
+
+type AuthPhase = 'checking' | 'needsAuth' | 'guest' | 'signedIn'
 
 export default function App() {
   const [notes, setNotes] = useState<Note[]>([])
   const [notesLoaded, setNotesLoaded] = useState(false)
   const [activeNote, setActiveNote] = useState<Note | null>(null)
   const [fontSize, setFontSize] = useState<FontSize>('medium')
+  const [authPhase, setAuthPhase] = useState<AuthPhase>(() => (isSyncConfigured() ? 'checking' : 'guest'))
+  const [userEmail, setUserEmail] = useState<string | undefined>()
+  const [syncTick, setSyncTick] = useState(0)
+
+  const realtimeCleanup = useRef<() => void>(() => {})
 
   const {
     offlineReady: [offlineReady],
@@ -29,6 +39,37 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--font-size', `${FONT_SIZE_PX[fontSize]}px`)
   }, [fontSize])
+
+  useEffect(() => {
+    if (!isSyncConfigured()) return
+    const unsubscribeAuth = onAuthChange((session) => {
+      realtimeCleanup.current()
+      realtimeCleanup.current = () => {}
+
+      if (session) {
+        setCurrentUser(session.user.id)
+        setUserEmail(session.user.email ?? undefined)
+        setAuthPhase('signedIn')
+        pullAndMerge(session.user.id)
+          .then(refreshNotes)
+          .catch(console.error)
+        realtimeCleanup.current = subscribeRealtime(session.user.id, () => setSyncTick((t) => t + 1))
+      } else {
+        setCurrentUser(null)
+        setUserEmail(undefined)
+        setAuthPhase((prev) => (prev === 'guest' ? 'guest' : 'needsAuth'))
+      }
+    })
+    return () => {
+      unsubscribeAuth()
+      realtimeCleanup.current()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (syncTick === 0) return
+    refreshNotes()
+  }, [syncTick])
 
   function refreshNotes() {
     listNotes().then(setNotes)
@@ -65,7 +106,19 @@ export default function App() {
     setSetting('fontSize', size).catch(console.error)
   }
 
+  function handleSignOut() {
+    signOut().catch(console.error)
+  }
+
+  if (authPhase === 'checking') return null
+
+  if (authPhase === 'needsAuth') {
+    return <AuthScreen onContinueOffline={() => setAuthPhase('guest')} onSignedIn={() => {}} />
+  }
+
   if (!notesLoaded) return null
+
+  const syncStatus: SyncStatus = !isSyncConfigured() ? 'unconfigured' : authPhase === 'signedIn' ? 'signedIn' : 'guest'
 
   return (
     <>
@@ -77,6 +130,11 @@ export default function App() {
           fontSize={fontSize}
           onChangeFontSize={handleChangeFontSize}
           offlineReady={offlineReady}
+          syncStatus={syncStatus}
+          userEmail={userEmail}
+          onGoToLogin={() => setAuthPhase('needsAuth')}
+          onSignOut={handleSignOut}
+          syncTick={syncTick}
         />
       ) : (
         <NotesList
@@ -87,6 +145,10 @@ export default function App() {
           fontSize={fontSize}
           onChangeFontSize={handleChangeFontSize}
           offlineReady={offlineReady}
+          syncStatus={syncStatus}
+          userEmail={userEmail}
+          onGoToLogin={() => setAuthPhase('needsAuth')}
+          onSignOut={handleSignOut}
         />
       )}
 
