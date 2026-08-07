@@ -1,8 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="40" fill="#4f46e5"/>
-  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round">
-    <line x1="48" y1="60" x2="144" y2="60"/>
-    <line x1="48" y1="96" x2="144" y2="96"/>
-    <line x1="48" y1="132" x2="112" y2="132"/>
-  </g>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="192" height="192" rx="42" fill="url(#bg)"/>
+
+  <!-- outline rows: bullet + line, each indented further to read as an outliner -->
+  <circle cx="46" cy="58" r="7" fill="#ffffff"/>
+  <rect x="66" y="52" width="86" height="12" rx="6" fill="#ffffff"/>
+
+  <circle cx="70" cy="96" r="6" fill="#ffffff" fill-opacity="0.92"/>
+  <rect x="88" y="90" width="64" height="12" rx="6" fill="#ffffff" fill-opacity="0.92"/>
+
+  <circle cx="94" cy="134" r="5" fill="#ffffff" fill-opacity="0.8"/>
+  <rect x="110" y="128" width="42" height="12" rx="6" fill="#ffffff" fill-opacity="0.8"/>
 </svg>

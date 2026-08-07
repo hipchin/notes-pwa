@@ -1,45 +1,55 @@
 # Notes PWA
 
-オフラインで使えるアウトライナー型メモアプリ。React + TypeScript + Vite で構築し、データは IndexedDB に保存する。
+オフラインで使えるアウトライナー型メモアプリ。ログインすると複数端末で同期もできる(任意)。
 
-## 現在の状態: Phase 1（ローカル完結版）
+## 使い方(利用者向け)
 
-Supabase 抜きの、端末内で完結するバージョン。オンライン同期は次フェーズ。
+1. アプリを開く(スマホ・PCのブラウザで動く。iPhone/iPadなら「ホーム画面に追加」でアプリのように使える)
+2. ログイン画面が出た場合、以下のどちらかを選ぶ
+   - **メールアドレスとパスワードでログイン/新規登録** → 他の端末とメモが同期される
+   - **「ログインせずこの端末だけで使う」** → この端末だけで動く(あとからいつでもログインできる)
+3. 右下の「+」で新しいノートを作成し、Enterで行を追加、Tabキーまたは行の右にあるボタン(⇤⇥)でインデント・アウトデントできる
+4. 文字の大きさは右上の⚙(設定)から変更できる
 
-実装済み:
+書いた内容は自動で保存される。ネットにつながっていなくても使える。
 
-- **アウトライナー**: Enter で行追加、Tab / Shift+Tab またはタップ式ボタン（⇤ ⇥）でインデント・アウトデント、行頭 Backspace で前の行と結合、▾/▸ ボタンで折りたたみ
-- **フォント可変**: 設定（⚙）から文字サイズを 小 / 中 / 大 / 特大 の4段階で切り替え（IndexedDB に保存され次回起動時も反映）
-- **ローカル永続化**: ノート・行（ブロック）・設定はすべて IndexedDB に保存。オフラインでも読み書き可能
-- **PWA化**: Web App Manifest + Service Worker（vite-plugin-pwa）。オフライン起動、ホーム画面への追加に対応。アプリ更新時は画面下部にトーストで通知
+## 開発者向けドキュメント
 
-未実装（Phase 2 以降）:
+このリポジトリの詳しい情報は用途別に分けてある。作業前に該当するものを読むこと。
 
-- Supabase によるオンライン同期・複数端末間の共有
-- 認証
-- Markdown 対応、画像添付
+| ファイル | 内容 |
+|---|---|
+| [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) | アプリの目的・現在のフェーズ・全体像(最初に読む) |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | 技術スタック・データフロー・デプロイ構成 |
+| [`DATA_SCHEMA.md`](./DATA_SCHEMA.md) | IndexedDB / Supabaseのデータ構造、同期の仕様 |
+| [`DECISIONS.md`](./DECISIONS.md) | 過去の設計判断とその理由(ADR) |
+| [`TODO.md`](./TODO.md) | 未決定・未確認の事項(推測で実装しないこと) |
+| [`DEVELOPMENT_RULES.md`](./DEVELOPMENT_RULES.md) | 開発時に守るルール(特にデータ保護) |
+| [`AI_GUIDELINES.md`](./AI_GUIDELINES.md) | AIが作業する際に守るべきルール |
+| [`CHANGELOG.md`](./CHANGELOG.md) | 変更履歴(Added/Changed/Fixed/Removed) |
 
-## 開発
+## 開発コマンド
 
 ```bash
 npm install
 npm run dev       # 開発サーバー
-npm run build     # 本番ビルド（型チェック含む）
-npm run preview   # ビルド済みアプリのプレビュー（Service Worker の動作確認はこちら）
+npm run build     # 本番ビルド(型チェック含む)
+npm run preview   # ビルド済みアプリのプレビュー(Service Worker の動作確認はこちら)
 npm run lint       # oxlint
-npm run icons      # public/icon.svg からアプリアイコン（PNG）を再生成
+npm run icons      # public/icon.svg からアプリアイコン(PNG)を再生成
 ```
 
-## データモデル（IndexedDB, DB名: `notes-pwa`）
+## Supabaseのセットアップ(オンライン同期を使う場合、初回のみ)
 
-- `notes`: `{ id, title, createdAt, updatedAt }`
-- `blocks`: `{ id, noteId, parentId, text, order, collapsed }` — ノート内の各行。`parentId` と `order` で木構造・並び順を表現
-- `settings`: `{ key, value }` — フォントサイズなどのアプリ設定
+1. Supabaseダッシュボードの **SQL Editor** で `supabase/schema.sql` の内容を実行する(テーブル作成・RLS設定・Realtime有効化)
+2. **Authentication → Sign In / Up → Confirm email** をオフにしておくと、登録後すぐログインできる(個人利用アプリのため省略推奨)
+3. プロジェクトの **URL** と **anon / publishable key**(Settings → API Keys)を `.env` に設定する
 
-## Phase 2 に向けて（Supabase 同期）
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...
+```
 
-Supabase プロジェクトはユーザー自身のアカウントで作成し、URL と anon key を発行してもらう必要がある（Claude 側では作成不可）。それらを受け取り次第、以下を実装する想定:
+`.env` が無い(または空の)状態でビルド・起動した場合、ログイン画面自体が表示されず、常にこの端末だけで動くモードになる。
 
-- `notes` / `blocks` テーブルを Postgres 側に用意し、Realtime で購読
-- IndexedDB をオフラインキャッシュとして残しつつ、オンライン時は Supabase と双方向同期
-- 認証方式（メールリンク / OAuth など）は未検討。着手時にシンプルな案を提示する
+同期の仕組み・制約の詳細は [`DATA_SCHEMA.md`](./DATA_SCHEMA.md) と [`ARCHITECTURE.md`](./ARCHITECTURE.md) を参照。

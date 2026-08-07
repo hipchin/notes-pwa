@@ -12,17 +12,16 @@ import {
   toggleCollapsed,
   type OutlineResult,
 } from '../outline'
-import type { Block, FontSize, Note } from '../types'
+import type { Block, Note } from '../types'
 import OutlineRow from './OutlineRow'
-import SettingsMenu from './SettingsMenu'
+import SettingsMenu, { type SettingsMenuProps } from './SettingsMenu'
 
 interface Props {
   note: Note
   onBack: () => void
   onTitleChange: (title: string) => void
-  fontSize: FontSize
-  onChangeFontSize: (size: FontSize) => void
-  offlineReady: boolean
+  syncTick: number
+  settingsMenuProps: SettingsMenuProps
 }
 
 interface PendingFocus {
@@ -30,7 +29,7 @@ interface PendingFocus {
   pos?: number | 'start' | 'end'
 }
 
-export default function NoteEditor({ note, onBack, onTitleChange, fontSize, onChangeFontSize, offlineReady }: Props) {
+export default function NoteEditor({ note, onBack, onTitleChange, syncTick, settingsMenuProps }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([])
   const [loading, setLoading] = useState(true)
   const [title, setTitle] = useState(note.title)
@@ -90,6 +89,14 @@ export default function NoteEditor({ note, onBack, onTitleChange, fontSize, onCh
     setPendingFocus({ id: result.focusId!, pos: 'end' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, blocks.length, note.id])
+
+  useEffect(() => {
+    if (loading || syncTick === 0) return
+    // Skip while there are unsaved local keystrokes so a remote sync doesn't clobber them.
+    if (saveTimers.current.size > 0) return
+    listBlocks(note.id).then(setBlocks).catch(console.error)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncTick])
 
   function applyResult(result: OutlineResult) {
     setBlocks(result.blocks)
@@ -172,7 +179,7 @@ export default function NoteEditor({ note, onBack, onTitleChange, fontSize, onCh
           placeholder="無題のノート"
           aria-label="ノートのタイトル"
         />
-        <SettingsMenu fontSize={fontSize} onChangeFontSize={onChangeFontSize} offlineReady={offlineReady} />
+        <SettingsMenu {...settingsMenuProps} />
       </div>
 
       {!loading && (
