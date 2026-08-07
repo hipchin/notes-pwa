@@ -67,6 +67,18 @@ scripts/
 - 設定済みの場合、起動時にSupabaseのセッションを確認し、セッションが無ければ `AuthScreen` を表示する。`AuthScreen` には「ログインせずこの端末だけで使う」ボタンがあり、これを押すと `guest` 状態になる(その場のセッションのみ有効。次回起動時は再度ログイン画面が出る)
 - ログイン方式はメール+パスワードのみ(`supabase.auth.signUp` / `signInWithPassword`)。理由は `DECISIONS.md` を参照
 
+## 表示設定(フォント・文字色)とアニメーション
+
+- フォントサイズ・フォントの種類(`FontFamily`)・文字色は `settings` ストアに保存され、`App.tsx` が起動時に読み込んで `document.documentElement.style` にCSSカスタムプロパティ(`--font-size` / `--font-family` / `--fg`)として反映する。コンポーネント側は素の `var(--fg)` 等を参照するだけで、この上書きの有無を意識しなくてよい
+- 文字色が「既定のまま」(`textColor === null`)の場合は `--fg` を上書きせず、`index.css` のライト/ダークテーマの値がそのまま使われる。カラーピッカーで指定すると `--fg` がテーマに関係なく固定される(ダークモードでのコントラストは保証されない。利用者が明示的に選んだ色を優先する設計)
+- `SettingsMenu` に渡す設定関連のprops(フォント・同期状態・更新確認など)は数が多いため、`SettingsMenuProps` 型としてまとめ、`App.tsx` で1つのオブジェクトを組み立てて `NotesList` / `NoteEditor` に渡している。両コンポーネントはそれをそのまま `<SettingsMenu {...settingsMenuProps} />` に展開するだけで、個々のpropsを中継しない
+
+### 画面遷移アニメーション
+
+- ノート一覧⇔ノート編集の切り替えは、対応ブラウザ(Safari 18+ / Chromiumベース)では [View Transitions API](https://developer.mozilla.org/ja/docs/Web/API/View_Transitions_API) を使ってスライドアニメーションを行う(`App.tsx` の `navigate()` ヘルパー)
+- `document.startViewTransition` が存在しない場合は即座に状態更新するだけの従来通りの挙動にフォールバックする(機能検知のみで、ブラウザ判定はしていない)
+- 遷移方向は `<html data-nav="forward|back">` 属性で表し、`index.css` の `::view-transition-old(root)` / `::view-transition-new(root)` でアニメーションを出し分けている。back方向は `z-index` を入れ替えて「手前の画面がスライドして退場し、奥の画面が現れる」ように見せている
+
 ## PWA構成
 
 - `vite-plugin-pwa` の `registerType: 'autoUpdate'` を使用。新しいバージョンがデプロイされると `App.tsx` が `needRefresh` を検知し、画面下部にトーストで更新を促す

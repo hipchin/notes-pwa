@@ -1,20 +1,12 @@
-import type { FontSize, Note } from '../types'
-import SettingsMenu, { type SyncStatus, type UpdateCheckStatus } from './SettingsMenu'
+import type { Note } from '../types'
+import SettingsMenu, { type SettingsMenuProps } from './SettingsMenu'
 
 interface Props {
   notes: Note[]
   onOpen: (id: string) => void
   onCreate: () => void
   onDelete: (id: string) => void
-  fontSize: FontSize
-  onChangeFontSize: (size: FontSize) => void
-  offlineReady: boolean
-  syncStatus: SyncStatus
-  userEmail?: string
-  onGoToLogin: () => void
-  onSignOut: () => void
-  onCheckForUpdate: () => void
-  updateCheckStatus: UpdateCheckStatus
+  settingsMenuProps: SettingsMenuProps
 }
 
 function formatRelative(ts: number): string {
@@ -29,36 +21,12 @@ function formatRelative(ts: number): string {
   return new Date(ts).toLocaleDateString('ja-JP')
 }
 
-export default function NotesList({
-  notes,
-  onOpen,
-  onCreate,
-  onDelete,
-  fontSize,
-  onChangeFontSize,
-  offlineReady,
-  syncStatus,
-  userEmail,
-  onGoToLogin,
-  onSignOut,
-  onCheckForUpdate,
-  updateCheckStatus,
-}: Props) {
+export default function NotesList({ notes, onOpen, onCreate, onDelete, settingsMenuProps }: Props) {
   return (
     <div className="app">
       <div className="topbar">
         <div className="topbar-title">Notes</div>
-        <SettingsMenu
-          fontSize={fontSize}
-          onChangeFontSize={onChangeFontSize}
-          offlineReady={offlineReady}
-          syncStatus={syncStatus}
-          userEmail={userEmail}
-          onGoToLogin={onGoToLogin}
-          onSignOut={onSignOut}
-          onCheckForUpdate={onCheckForUpdate}
-          updateCheckStatus={updateCheckStatus}
-        />
+        <SettingsMenu {...settingsMenuProps} />
       </div>
 
       {notes.length === 0 ? (

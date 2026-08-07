@@ -1,19 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FontSize } from '../types'
+import type { FontFamily, FontSize } from '../types'
 
-const OPTIONS: { value: FontSize; label: string }[] = [
+const FONT_SIZE_OPTIONS: { value: FontSize; label: string }[] = [
   { value: 'small', label: '小' },
   { value: 'medium', label: '中' },
   { value: 'large', label: '大' },
   { value: 'xlarge', label: '特大' },
 ]
 
+const FONT_FAMILY_OPTIONS: { value: FontFamily; label: string }[] = [
+  { value: 'sans', label: 'ゴシック' },
+  { value: 'serif', label: '明朝' },
+  { value: 'mono', label: '等幅' },
+]
+
 export type SyncStatus = 'unconfigured' | 'guest' | 'signedIn'
 export type UpdateCheckStatus = 'idle' | 'checking' | 'checked'
 
-interface Props {
+export interface SettingsMenuProps {
   fontSize: FontSize
   onChangeFontSize: (size: FontSize) => void
+  fontFamily: FontFamily
+  onChangeFontFamily: (family: FontFamily) => void
+  textColor: string | null
+  onChangeTextColor: (color: string | null) => void
   offlineReady: boolean
   syncStatus: SyncStatus
   userEmail?: string
@@ -29,9 +39,15 @@ const UPDATE_CHECK_LABEL: Record<UpdateCheckStatus, string> = {
   checked: '確認しました',
 }
 
+const DEFAULT_TEXT_COLOR_SWATCH = '#1e1b2e'
+
 export default function SettingsMenu({
   fontSize,
   onChangeFontSize,
+  fontFamily,
+  onChangeFontFamily,
+  textColor,
+  onChangeTextColor,
   offlineReady,
   syncStatus,
   userEmail,
@@ -39,7 +55,7 @@ export default function SettingsMenu({
   onSignOut,
   onCheckForUpdate,
   updateCheckStatus,
-}: Props) {
+}: SettingsMenuProps) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -69,7 +85,7 @@ export default function SettingsMenu({
         <div className="popover">
           <h4>文字の大きさ</h4>
           <div className="font-size-group">
-            {OPTIONS.map((opt) => (
+            {FONT_SIZE_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -80,6 +96,34 @@ export default function SettingsMenu({
               </button>
             ))}
           </div>
+
+          <h4>フォント</h4>
+          <div className="font-size-group">
+            {FONT_FAMILY_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={opt.value === fontFamily ? 'active' : ''}
+                onClick={() => onChangeFontFamily(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <h4>文字の色</h4>
+          <div className="color-row">
+            <input
+              type="color"
+              value={textColor ?? DEFAULT_TEXT_COLOR_SWATCH}
+              onChange={(e) => onChangeTextColor(e.target.value)}
+              aria-label="文字の色"
+            />
+            <button type="button" onClick={() => onChangeTextColor(null)} disabled={textColor === null}>
+              リセット
+            </button>
+          </div>
+
           <div className="popover-status">
             {offlineReady ? '✓ オフラインで利用可能' : '読み込み中...'}
             <br />

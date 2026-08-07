@@ -12,24 +12,16 @@ import {
   toggleCollapsed,
   type OutlineResult,
 } from '../outline'
-import type { Block, FontSize, Note } from '../types'
+import type { Block, Note } from '../types'
 import OutlineRow from './OutlineRow'
-import SettingsMenu, { type SyncStatus, type UpdateCheckStatus } from './SettingsMenu'
+import SettingsMenu, { type SettingsMenuProps } from './SettingsMenu'
 
 interface Props {
   note: Note
   onBack: () => void
   onTitleChange: (title: string) => void
-  fontSize: FontSize
-  onChangeFontSize: (size: FontSize) => void
-  offlineReady: boolean
-  syncStatus: SyncStatus
-  userEmail?: string
-  onGoToLogin: () => void
-  onSignOut: () => void
   syncTick: number
-  onCheckForUpdate: () => void
-  updateCheckStatus: UpdateCheckStatus
+  settingsMenuProps: SettingsMenuProps
 }
 
 interface PendingFocus {
@@ -37,21 +29,7 @@ interface PendingFocus {
   pos?: number | 'start' | 'end'
 }
 
-export default function NoteEditor({
-  note,
-  onBack,
-  onTitleChange,
-  fontSize,
-  onChangeFontSize,
-  offlineReady,
-  syncStatus,
-  userEmail,
-  onGoToLogin,
-  onSignOut,
-  syncTick,
-  onCheckForUpdate,
-  updateCheckStatus,
-}: Props) {
+export default function NoteEditor({ note, onBack, onTitleChange, syncTick, settingsMenuProps }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([])
   const [loading, setLoading] = useState(true)
   const [title, setTitle] = useState(note.title)
@@ -201,17 +179,7 @@ export default function NoteEditor({
           placeholder="無題のノート"
           aria-label="ノートのタイトル"
         />
-        <SettingsMenu
-          fontSize={fontSize}
-          onChangeFontSize={onChangeFontSize}
-          offlineReady={offlineReady}
-          syncStatus={syncStatus}
-          userEmail={userEmail}
-          onGoToLogin={onGoToLogin}
-          onSignOut={onSignOut}
-          onCheckForUpdate={onCheckForUpdate}
-          updateCheckStatus={updateCheckStatus}
-        />
+        <SettingsMenu {...settingsMenuProps} />
       </div>
 
       {!loading && (

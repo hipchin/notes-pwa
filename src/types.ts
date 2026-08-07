@@ -24,6 +24,14 @@ export const FONT_SIZE_PX: Record<FontSize, number> = {
   xlarge: 22,
 }
 
+export type FontFamily = 'sans' | 'serif' | 'mono'
+
+export const FONT_FAMILY_STACK: Record<FontFamily, string> = {
+  sans: "system-ui, -apple-system, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif",
+  serif: "'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif",
+  mono: "ui-monospace, 'SF Mono', Menlo, 'Noto Sans Mono JP', monospace",
+}
+
 export interface VisibleBlock {
   block: Block
   depth: number
