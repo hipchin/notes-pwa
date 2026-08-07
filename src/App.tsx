@@ -19,14 +19,32 @@ export default function App() {
   const [authPhase, setAuthPhase] = useState<AuthPhase>(() => (isSyncConfigured() ? 'checking' : 'guest'))
   const [userEmail, setUserEmail] = useState<string | undefined>()
   const [syncTick, setSyncTick] = useState(0)
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<'idle' | 'checking' | 'checked'>('idle')
 
   const realtimeCleanup = useRef<() => void>(() => {})
+  const swRegistration = useRef<ServiceWorkerRegistration | null>(null)
 
   const {
     offlineReady: [offlineReady],
     needRefresh: [needRefresh],
     updateServiceWorker,
-  } = useRegisterSW({})
+  } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      swRegistration.current = registration ?? null
+    },
+  })
+
+  async function handleCheckForUpdate() {
+    if (!swRegistration.current) return
+    setUpdateCheckStatus('checking')
+    try {
+      await swRegistration.current.update()
+    } catch (err) {
+      console.error(err)
+    }
+    setUpdateCheckStatus('checked')
+    setTimeout(() => setUpdateCheckStatus('idle'), 2500)
+  }
 
   useEffect(() => {
     listNotes().then((n) => {
@@ -135,6 +153,8 @@ export default function App() {
           onGoToLogin={() => setAuthPhase('needsAuth')}
           onSignOut={handleSignOut}
           syncTick={syncTick}
+          onCheckForUpdate={handleCheckForUpdate}
+          updateCheckStatus={updateCheckStatus}
         />
       ) : (
         <NotesList
@@ -149,6 +169,8 @@ export default function App() {
           userEmail={userEmail}
           onGoToLogin={() => setAuthPhase('needsAuth')}
           onSignOut={handleSignOut}
+          onCheckForUpdate={handleCheckForUpdate}
+          updateCheckStatus={updateCheckStatus}
         />
       )}
 

@@ -1,5 +1,5 @@
 import type { FontSize, Note } from '../types'
-import SettingsMenu, { type SyncStatus } from './SettingsMenu'
+import SettingsMenu, { type SyncStatus, type UpdateCheckStatus } from './SettingsMenu'
 
 interface Props {
   notes: Note[]
@@ -13,6 +13,8 @@ interface Props {
   userEmail?: string
   onGoToLogin: () => void
   onSignOut: () => void
+  onCheckForUpdate: () => void
+  updateCheckStatus: UpdateCheckStatus
 }
 
 function formatRelative(ts: number): string {
@@ -39,6 +41,8 @@ export default function NotesList({
   userEmail,
   onGoToLogin,
   onSignOut,
+  onCheckForUpdate,
+  updateCheckStatus,
 }: Props) {
   return (
     <div className="app">
@@ -52,6 +56,8 @@ export default function NotesList({
           userEmail={userEmail}
           onGoToLogin={onGoToLogin}
           onSignOut={onSignOut}
+          onCheckForUpdate={onCheckForUpdate}
+          updateCheckStatus={updateCheckStatus}
         />
       </div>
 

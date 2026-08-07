@@ -9,6 +9,7 @@ const OPTIONS: { value: FontSize; label: string }[] = [
 ]
 
 export type SyncStatus = 'unconfigured' | 'guest' | 'signedIn'
+export type UpdateCheckStatus = 'idle' | 'checking' | 'checked'
 
 interface Props {
   fontSize: FontSize
@@ -18,6 +19,14 @@ interface Props {
   userEmail?: string
   onGoToLogin: () => void
   onSignOut: () => void
+  onCheckForUpdate: () => void
+  updateCheckStatus: UpdateCheckStatus
+}
+
+const UPDATE_CHECK_LABEL: Record<UpdateCheckStatus, string> = {
+  idle: '更新を確認',
+  checking: '確認中...',
+  checked: '確認しました',
 }
 
 export default function SettingsMenu({
@@ -28,6 +37,8 @@ export default function SettingsMenu({
   userEmail,
   onGoToLogin,
   onSignOut,
+  onCheckForUpdate,
+  updateCheckStatus,
 }: Props) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -73,6 +84,10 @@ export default function SettingsMenu({
             {offlineReady ? '✓ オフラインで利用可能' : '読み込み中...'}
             <br />
             データはこの端末内(IndexedDB)に保存されています。
+            <br />
+            <button type="button" onClick={onCheckForUpdate} disabled={updateCheckStatus === 'checking'}>
+              {UPDATE_CHECK_LABEL[updateCheckStatus]}
+            </button>
           </div>
 
           {syncStatus !== 'unconfigured' && (

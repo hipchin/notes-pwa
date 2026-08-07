@@ -15,6 +15,7 @@
 - 同期状態・ログイン状態を表示する `SettingsMenu` の拡張(ログイン中のメールアドレス表示、ログアウトボタン)
 - GitHub Pagesへの自動デプロイ(`.github/workflows/deploy-pages.yml`)。実機での動作確認用
 - アプリアイコンをアウトライナーのデザインに合わせて刷新(`public/icon.svg`、`icon-192.png` / `icon-512.png`)
+- 設定パネルに「更新を確認」ボタンを追加。Service Workerの更新チェックを手動でも起動できるようにした(自動検知に加え、iOSのPWAなど自動チェックが働きにくい環境向けの保険)
 
 ### Changed
 

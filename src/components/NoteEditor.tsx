@@ -14,7 +14,7 @@ import {
 } from '../outline'
 import type { Block, FontSize, Note } from '../types'
 import OutlineRow from './OutlineRow'
-import SettingsMenu, { type SyncStatus } from './SettingsMenu'
+import SettingsMenu, { type SyncStatus, type UpdateCheckStatus } from './SettingsMenu'
 
 interface Props {
   note: Note
@@ -28,6 +28,8 @@ interface Props {
   onGoToLogin: () => void
   onSignOut: () => void
   syncTick: number
+  onCheckForUpdate: () => void
+  updateCheckStatus: UpdateCheckStatus
 }
 
 interface PendingFocus {
@@ -47,6 +49,8 @@ export default function NoteEditor({
   onGoToLogin,
   onSignOut,
   syncTick,
+  onCheckForUpdate,
+  updateCheckStatus,
 }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([])
   const [loading, setLoading] = useState(true)
@@ -205,6 +209,8 @@ export default function NoteEditor({
           userEmail={userEmail}
           onGoToLogin={onGoToLogin}
           onSignOut={onSignOut}
+          onCheckForUpdate={onCheckForUpdate}
+          updateCheckStatus={updateCheckStatus}
         />
       </div>
 
