@@ -1,42 +1,34 @@
 # Notes PWA
 
-オフラインで使えるアウトライナー型メモアプリ。React + TypeScript + Vite で構築し、データは IndexedDB に保存する。Phase 2 として Supabase によるオンライン同期にも対応した。
+オフラインで使えるアウトライナー型メモアプリ。ログインすると複数端末で同期もできる(任意)。
 
-## 現在の状態: Phase 2(オンライン同期対応)
+## 使い方(利用者向け)
 
-実装済み:
+1. アプリを開く(スマホ・PCのブラウザで動く。iPhone/iPadなら「ホーム画面に追加」でアプリのように使える)
+2. ログイン画面が出た場合、以下のどちらかを選ぶ
+   - **メールアドレスとパスワードでログイン/新規登録** → 他の端末とメモが同期される
+   - **「ログインせずこの端末だけで使う」** → この端末だけで動く(あとからいつでもログインできる)
+3. 右下の「+」で新しいノートを作成し、Enterで行を追加、Tabキーまたは行の右にあるボタン(⇤⇥)でインデント・アウトデントできる
+4. 文字の大きさは右上の⚙(設定)から変更できる
 
-- **アウトライナー**: Enter で行追加、Tab / Shift+Tab またはタップ式ボタン(⇤ ⇥)でインデント・アウトデント、行頭 Backspace で前の行と結合、▾/▸ ボタンで折りたたみ
-- **フォント可変**: 設定(⚙)から文字サイズを 小 / 中 / 大 / 特大 の4段階で切り替え(IndexedDB に保存され次回起動時も反映)
-- **ローカル永続化**: ノート・行(ブロック)・設定はすべて IndexedDB に保存。オフラインでも読み書き可能
-- **PWA化**: Web App Manifest + Service Worker(vite-plugin-pwa)。オフライン起動、ホーム画面への追加に対応。アプリ更新時は画面下部にトーストで通知
-- **オンライン同期(Phase 2)**: メール+パスワードでログインすると、Supabase 上のデータベースに同期される。ログインしない場合はこれまで通りこの端末内だけで動作する(Phase 1 と同じ挙動)
+書いた内容は自動で保存される。ネットにつながっていなくても使える。
 
-未実装:
+## 開発者向けドキュメント
 
-- Markdown 対応、画像添付
-- 同期の詳細な競合解決(下記「同期の仕組みと制約」を参照)
+このリポジトリの詳しい情報は用途別に分けてある。作業前に該当するものを読むこと。
 
-## Supabase のセットアップ(初回のみ)
+| ファイル | 内容 |
+|---|---|
+| [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) | アプリの目的・現在のフェーズ・全体像(最初に読む) |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | 技術スタック・データフロー・デプロイ構成 |
+| [`DATA_SCHEMA.md`](./DATA_SCHEMA.md) | IndexedDB / Supabaseのデータ構造、同期の仕様 |
+| [`DECISIONS.md`](./DECISIONS.md) | 過去の設計判断とその理由(ADR) |
+| [`TODO.md`](./TODO.md) | 未決定・未確認の事項(推測で実装しないこと) |
+| [`DEVELOPMENT_RULES.md`](./DEVELOPMENT_RULES.md) | 開発時に守るルール(特にデータ保護) |
+| [`AI_GUIDELINES.md`](./AI_GUIDELINES.md) | AIが作業する際に守るべきルール |
+| [`CHANGELOG.md`](./CHANGELOG.md) | 変更履歴(Added/Changed/Fixed/Removed) |
 
-1. Supabase ダッシュボードの **SQL Editor** を開き、`supabase/schema.sql` の内容を貼り付けて実行する(`notes` / `blocks` テーブル作成、RLS設定、Realtime有効化を行う)
-2. **Authentication → Sign In / Providers → Email** で **「Confirm email」をオフ**にしておくと、登録後すぐにログインできて楽(個人利用アプリのため確認メールは省略推奨)
-3. プロジェクトの **URL** と **anon / publishable key**(Settings → API Keys)を `.env` に設定(すでに設定済み)
-
-```
-VITE_SUPABASE_URL=...
-VITE_SUPABASE_ANON_KEY=...
-```
-
-`.env` が無い(または空の)状態でビルド・起動した場合はログイン画面自体が表示されず、常に Phase 1 と同じローカル専用モードで動作する。
-
-## 同期の仕組みと制約
-
-- ログインすると起動時に一度リモートとローカルをマージする(お互いのデータで `updatedAt` が新しい方を採用)。ローカルにしか無いデータはアップロードする
-- ログイン中はローカルへの変更をバックグラウンドで Supabase に送信し、Supabase Realtime 経由で他端末の変更もリアルタイムで反映する
-- **削除の同期はリアルタイム接続時のみ**: 端末Aでオフライン中にノートを削除し、その後端末Bをオンラインにしても自動では消えない(端末Aが再度オンラインになった時点で削除が同期される)。個人利用・少数端末を前提にした割り切り
-
-## 開発
+## 開発コマンド
 
 ```bash
 npm install
@@ -47,14 +39,17 @@ npm run lint       # oxlint
 npm run icons      # public/icon.svg からアプリアイコン(PNG)を再生成
 ```
 
-## データモデル
+## Supabaseのセットアップ(オンライン同期を使う場合、初回のみ)
 
-### ローカル(IndexedDB, DB名: `notes-pwa`)
+1. Supabaseダッシュボードの **SQL Editor** で `supabase/schema.sql` の内容を実行する(テーブル作成・RLS設定・Realtime有効化)
+2. **Authentication → Sign In / Up → Confirm email** をオフにしておくと、登録後すぐログインできる(個人利用アプリのため省略推奨)
+3. プロジェクトの **URL** と **anon / publishable key**(Settings → API Keys)を `.env` に設定する
 
-- `notes`: `{ id, title, createdAt, updatedAt }`
-- `blocks`: `{ id, noteId, parentId, text, order, collapsed, updatedAt }` — ノート内の各行。`parentId` と `order` で木構造・並び順を表現
-- `settings`: `{ key, value }` — フォントサイズなどのアプリ設定
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...
+```
 
-### リモート(Supabase Postgres, `supabase/schema.sql`)
+`.env` が無い(または空の)状態でビルド・起動した場合、ログイン画面自体が表示されず、常にこの端末だけで動くモードになる。
 
-`notes` / `blocks` テーブルはローカルと同じ形(`snake_case`)に `user_id` を加えたもの。Row Level Security で `auth.uid() = user_id` の行のみ読み書き可能。
+同期の仕組み・制約の詳細は [`DATA_SCHEMA.md`](./DATA_SCHEMA.md) と [`ARCHITECTURE.md`](./ARCHITECTURE.md) を参照。
