@@ -5,6 +5,8 @@ export interface Note {
   updatedAt: number
 }
 
+export type BlockType = 'heading' | 'subheading' | 'paragraph'
+
 export interface Block {
   id: string
   noteId: string
@@ -12,6 +14,7 @@ export interface Block {
   text: string
   order: number
   collapsed: boolean
+  type: BlockType
 }
 
 export type FontSize = 'small' | 'medium' | 'large' | 'xlarge'

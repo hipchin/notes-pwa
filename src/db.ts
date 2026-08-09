@@ -74,7 +74,19 @@ export async function deleteNote(id: string) {
 
 export async function listBlocks(noteId: string): Promise<Block[]> {
   const db = await getDB()
-  return db.getAllFromIndex('blocks', 'by-noteId', noteId)
+  const stored = await db.getAllFromIndex('blocks', 'by-noteId', noteId)
+  const normalized = stored.map((block) => {
+    const type = (block as Partial<Block>).type
+    return type === 'heading' || type === 'subheading' || type === 'paragraph'
+      ? block
+      : { ...block, type: 'paragraph' as const }
+  })
+
+  // IndexedDB object stores accept additional fields, so no schema/version change is
+  // needed. Persist the default once so legacy rows are migrated on first read.
+  const migrated = normalized.filter((block, index) => block !== stored[index])
+  if (migrated.length > 0) await putBlocks(migrated)
+  return normalized
 }
 
 export async function putBlocks(blocks: Block[]) {

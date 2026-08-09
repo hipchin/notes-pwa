@@ -1,5 +1,11 @@
-import { useEffect, useRef } from 'react'
-import type { VisibleBlock } from '../types'
+import { useEffect, useRef, useState } from 'react'
+import type { BlockType, VisibleBlock } from '../types'
+
+const TYPE_OPTIONS: { type: BlockType; label: string }[] = [
+  { type: 'heading', label: '見出し' },
+  { type: 'subheading', label: 'サブタイトル' },
+  { type: 'paragraph', label: '本文' },
+]
 
 interface Props {
   item: VisibleBlock
@@ -7,6 +13,7 @@ interface Props {
   canOutdent: boolean
   registerRef: (id: string, el: HTMLTextAreaElement | null) => void
   onChangeText: (id: string, text: string) => void
+  onChangeType: (id: string, type: BlockType) => void
   onBlur: (id: string) => void
   onToggleCollapse: (id: string) => void
   onIndent: (id: string) => void
@@ -24,6 +31,7 @@ export default function OutlineRow({
   canOutdent,
   registerRef,
   onChangeText,
+  onChangeType,
   onBlur,
   onToggleCollapse,
   onIndent,
@@ -36,6 +44,21 @@ export default function OutlineRow({
 }: Props) {
   const { block, depth, hasChildren } = item
   const elRef = useRef<HTMLTextAreaElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeOption, setActiveOption] = useState(0)
+
+  function openTypeMenu() {
+    const current = TYPE_OPTIONS.findIndex((option) => option.type === block.type)
+    setActiveOption(current < 0 ? 0 : current)
+    setMenuOpen(true)
+  }
+
+  function chooseType(type: BlockType) {
+    onChangeType(block.id, type)
+    setMenuOpen(false)
+    requestAnimationFrame(() => elRef.current?.focus())
+  }
 
   useEffect(() => {
     const el = elRef.current
@@ -44,6 +67,12 @@ export default function OutlineRow({
       el.style.height = `${el.scrollHeight}px`
     }
   }, [block.text])
+
+  useEffect(() => {
+    if (menuOpen) menuRef.current?.focus()
+  }, [menuOpen])
+
+  const typeLabel = TYPE_OPTIONS.find((option) => option.type === block.type)?.label ?? '本文'
 
   return (
     <div className="outline-row" style={{ paddingLeft: depth * 22 }}>
@@ -64,11 +93,18 @@ export default function OutlineRow({
           elRef.current = el
           registerRef(block.id, el)
         }}
-        className="outline-text"
+        className={`outline-text outline-text--${block.type}`}
         rows={1}
         value={block.text}
         placeholder="入力..."
-        onChange={(e) => onChangeText(block.id, e.target.value)}
+        aria-label={`${typeLabel}のテキスト`}
+        onChange={(e) => {
+          if (block.text === '' && e.target.value === '/') {
+            openTypeMenu()
+            return
+          }
+          onChangeText(block.id, e.target.value)
+        }}
         onBlur={() => onBlur(block.id)}
         onKeyDown={(e) => {
           const el = e.currentTarget
@@ -98,6 +134,61 @@ export default function OutlineRow({
         }}
       />
       <div className="outline-row-actions">
+        <div className="block-type-control">
+          <button
+            type="button"
+            className="block-type-button"
+            onClick={() => (menuOpen ? setMenuOpen(false) : openTypeMenu())}
+            aria-label={`ブロック種類（現在: ${typeLabel}）`}
+            aria-haspopup="listbox"
+            aria-expanded={menuOpen}
+            title="ブロック種類"
+          >
+            {typeLabel}
+          </button>
+          {menuOpen && (
+            <div
+              ref={menuRef}
+              className="block-type-menu"
+              role="listbox"
+              aria-label="ブロック種類を選択"
+              aria-activedescendant={`block-type-${block.id}-${TYPE_OPTIONS[activeOption].type}`}
+              tabIndex={0}
+              onBlur={(event) => {
+                if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) setMenuOpen(false)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  const delta = event.key === 'ArrowDown' ? 1 : -1
+                  setActiveOption((activeOption + delta + TYPE_OPTIONS.length) % TYPE_OPTIONS.length)
+                } else if (event.key === 'Enter') {
+                  event.preventDefault()
+                  chooseType(TYPE_OPTIONS[activeOption].type)
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setMenuOpen(false)
+                  requestAnimationFrame(() => elRef.current?.focus())
+                }
+              }}
+            >
+              {TYPE_OPTIONS.map((option, index) => (
+                <button
+                  id={`block-type-${block.id}-${option.type}`}
+                  key={option.type}
+                  type="button"
+                  role="option"
+                  aria-selected={block.type === option.type}
+                  className={index === activeOption ? 'active' : ''}
+                  onPointerMove={() => setActiveOption(index)}
+                  onClick={() => chooseType(option.type)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => onOutdent(block.id)}
