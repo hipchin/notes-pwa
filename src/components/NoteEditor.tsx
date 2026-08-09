@@ -12,7 +12,7 @@ import {
   toggleCollapsed,
   type OutlineResult,
 } from '../outline'
-import type { Block, FontSize, Note } from '../types'
+import type { Block, BlockType, FontSize, Note } from '../types'
 import OutlineRow from './OutlineRow'
 import SettingsMenu from './SettingsMenu'
 
@@ -133,6 +133,15 @@ export default function NoteEditor({ note, onBack, onTitleChange, fontSize, onCh
     if (block) scheduleSave(block)
   }
 
+  function handleChangeType(id: string, type: BlockType) {
+    const block = blocks.find((candidate) => candidate.id === id)
+    if (!block || block.type === type) return
+    applyResult({
+      blocks: blocks.map((candidate) => (candidate.id === id ? { ...candidate, type } : candidate)),
+      changed: [{ ...block, type }],
+    })
+  }
+
   function handleTitleChange(value: string) {
     setTitle(value)
     onTitleChange(value)
@@ -191,6 +200,7 @@ export default function NoteEditor({ note, onBack, onTitleChange, fontSize, onCh
                   else refs.current.delete(id)
                 }}
                 onChangeText={handleChangeText}
+                onChangeType={handleChangeType}
                 onBlur={flushSave}
                 onToggleCollapse={(id) => applyResult(toggleCollapsed(blocks, id))}
                 onIndent={(id) => applyResult(indent(blocks, id))}

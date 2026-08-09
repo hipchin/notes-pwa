@@ -1,4 +1,4 @@
-import type { Block, VisibleBlock } from './types'
+import type { Block, BlockType, VisibleBlock } from './types'
 
 export function siblingsOf(blocks: Block[], parentId: string | null): Block[] {
   return blocks
@@ -41,7 +41,13 @@ export interface OutlineResult {
   focusCursorPos?: number
 }
 
-export function createBlock(noteId: string, parentId: string | null, order: number, text = ''): Block {
+export function createBlock(
+  noteId: string,
+  parentId: string | null,
+  order: number,
+  text = '',
+  type: BlockType = 'paragraph',
+): Block {
   return {
     id: crypto.randomUUID(),
     noteId,
@@ -49,6 +55,7 @@ export function createBlock(noteId: string, parentId: string | null, order: numb
     text,
     order,
     collapsed: false,
+    type,
   }
 }
 
@@ -58,7 +65,8 @@ export function insertAfter(blocks: Block[], noteId: string, afterId: string): O
 
   const siblings = siblingsOf(blocks, after.parentId)
   const idx = siblings.findIndex((b) => b.id === afterId)
-  const next = createBlock(noteId, after.parentId, idx + 1)
+  // Enter always leaves heading styles and starts a regular body block.
+  const next = createBlock(noteId, after.parentId, idx + 1, '', 'paragraph')
 
   const newSiblings = reindex([...siblings.slice(0, idx + 1), next, ...siblings.slice(idx + 1)])
 
