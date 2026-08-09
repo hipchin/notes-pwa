@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import './App.css'
+import { CHANGELOG } from './changelog'
 import { createNote, deleteNote, getSetting, listNotes, setSetting } from './db'
 import NoteEditor from './components/NoteEditor'
 import NotesList from './components/NotesList'
@@ -92,10 +93,26 @@ export default function App() {
 
       {needRefresh && (
         <div className="update-toast">
-          新しいバージョンがあります
-          <button type="button" onClick={() => updateServiceWorker(true)}>
-            更新
-          </button>
+          <div className="update-toast__row">
+            新しいバージョンがあります
+            <button type="button" onClick={() => updateServiceWorker(true)}>
+              更新
+            </button>
+          </div>
+          <ul className="update-toast__history">
+            {CHANGELOG.map((entry) => (
+              <li key={entry.version}>
+                <span className="update-toast__version">
+                  v{entry.version} ({entry.date})
+                </span>
+                <ul>
+                  {entry.changes.map((change) => (
+                    <li key={change}>{change}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>
